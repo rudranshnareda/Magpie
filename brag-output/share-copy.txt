@@ -1,0 +1,3 @@
+Magpie: highlight text anywhere and click Ask Magpie, or press Ctrl+M on any screen and just type. The answer opens over what you are doing, you go as deep as you like, press Esc, and you are back exactly where you were. Free and open source, Windows: github.com/rudranshnareda/Magpie
+
+Music: Sascha Ende, ende.app (CC BY 4.0)

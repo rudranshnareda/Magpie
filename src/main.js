@@ -78,7 +78,10 @@ const engineLabel = (cfg) => (cfg.model ? `${cfg.label} · ${cfg.model}` : cfg.l
 let spare = null;
 function createQuickWindow() {
   const win = new BrowserWindow({
+    // The whole popup is a drag area, which Windows treats as a title bar: double-clicking it would maximize
+    // the window (it jumped to the top-left corner). maximizable/fullscreenable off stop that.
     width: QUICK_W, height: 64, frame: false, alwaysOnTop: true, skipTaskbar: true, resizable: false, show: false, icon: ICON,
+    maximizable: false, fullscreenable: false,
     ...material('acrylic'),
     webPreferences: { preload: PRELOAD, contextIsolation: true },
   });
@@ -161,6 +164,13 @@ async function openQuick({ question = '', selection = '', app: appInfo = {}, sho
   // Where the popup should be. Only the user dragging it changes this; it is never read back from the window,
   // because at fractional display scaling every read-back is off by a pixel and the errors add up.
   win.on('will-move', (_, nb) => (ctx.pos = { x: nb.x, y: nb.y }));
+  // Some Windows builds still maximize a frameless acrylic window on a title-bar double-click, even with
+  // maximizable: false. Undo it at once and put the popup back where it was.
+  win.on('maximize', () => {
+    const h = win.getNormalBounds().height; // the size before maximizing
+    win.unmaximize();
+    win.setBounds({ x: ctx.pos.x, y: ctx.pos.y, width: QUICK_W, height: h });
+  });
   win.on('closed', () => {
     const c = quickCtx.get(win);
     c?.job?.cancel();

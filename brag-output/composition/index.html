@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Magpie</title>
+<style>
+  :root {
+    --bg: #1c1c1e; --page: #232326; --text: #f2f2f7; --text-2: #c9c9d1; --text-3: #a4a4af;
+    --accent: #0b66d6; --link: #62adff; --accent-soft: rgba(10,132,255,.22); --green: #30d158;
+    --sep: rgba(84,84,88,.55); --fill: rgba(120,120,128,.24);
+    --font: Inter, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; background: var(--bg); overflow: hidden; }
+  body { font-family: var(--font); color: var(--text); -webkit-font-smoothing: antialiased; }
+  #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+  .clip { position: absolute; inset: 0; }
+
+  /* ---- the article page (left column) ---- */
+  .page { background: var(--page); }
+  .kicker { position: absolute; left: 130px; top: 120px; font: 600 22px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--text-3); }
+  .h2 { position: absolute; left: 130px; top: 164px; font: 700 54px/1.15 var(--font); letter-spacing: -.02em; width: 800px; }
+  .list { position: absolute; left: 130px; top: 270px; width: 800px; list-style: none; padding: 0; }
+  .list li { position: relative; font-size: 31px; line-height: 1.55; color: rgba(242,242,247,.92); padding-left: 34px; margin-bottom: 34px; }
+  .list li.first { margin-bottom: 104px; }
+  .list li::before { content: ''; position: absolute; left: 6px; top: 22px; width: 8px; height: 8px; border-radius: 50%; background: var(--text-2); }
+  .hl { position: absolute; background: rgba(10,132,255,.5); border-radius: 3px; width: 0; }
+  .ask { position: absolute; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 28px 0 20px; border-radius: 30px; background: var(--accent);
+    color: #fff; font: 600 28px var(--font); box-shadow: 0 10px 30px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.14) inset; opacity: 0; white-space: nowrap; }
+  .ask svg { width: 30px; height: 30px; }
+
+  /* ---- hook text lives in the empty right column, so the page stays visible ---- */
+  .hook { position: absolute; left: 1000px; width: 840px; text-align: center; opacity: 0; }
+  .hook.a { top: 380px; font: 700 100px/1.1 var(--font); letter-spacing: -.03em; }
+  .hook.b { top: 520px; font: 400 56px/1.25 var(--font); color: var(--text-2); letter-spacing: -.01em; }
+
+  /* ---- the popup (recreated from src/ui/quick.html + theme.css, dark) ---- */
+  .pop { position: absolute; width: 820px; border-radius: 16px; background: rgba(36,36,40,.98); opacity: 0;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset, 0 24px 70px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.4); overflow: hidden; }
+  .grip { height: 20px; display: flex; justify-content: center; align-items: flex-end; }
+  .grip::after { content: ''; width: 46px; height: 5px; border-radius: 3px; background: var(--text-3); opacity: .6; margin-bottom: 2px; }
+  .bar { display: flex; align-items: center; gap: 16px; padding: 6px 28px 18px; }
+  .bar svg.leaf { width: 30px; height: 30px; color: var(--text-2); flex: none; }
+  .q { flex: 1; font: 400 32px/1.3 var(--font); letter-spacing: -.015em; min-height: 42px; white-space: nowrap; }
+  .q { position: relative; } .q .ph { color: var(--text-3); position: absolute; left: 0; top: 0; }
+  .q .ch { opacity: 0; }
+  .kbd { font: 600 17px var(--font); color: var(--text-2); background: var(--fill); border-radius: 7px; padding: 3px 10px; flex: none; }
+  .chip { margin: 0 28px 18px; padding: 12px 16px; background: var(--fill); border-radius: 14px; font-size: 24px; color: var(--text-2); }
+  .chip b { display: block; font-size: 15px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-3); margin-bottom: 2px; }
+  .ans { border-top: 1px solid var(--sep); padding: 22px 30px 8px; }
+  .ans p { font-size: 26px; line-height: 1.5; margin-bottom: 12px; }
+  .ans ul { padding-left: 30px; }
+  .ans li { font-size: 26px; line-height: 1.5; margin-bottom: 8px; }
+  .ans strong { font-weight: 600; }
+  .dig { color: var(--link); background: var(--accent-soft); padding: 0 8px; border-radius: 7px; white-space: nowrap; }
+  .foot { display: flex; align-items: center; gap: 12px; padding: 12px 20px 18px 30px; }
+  .eng { margin-right: auto; white-space: nowrap; font-size: 17px; color: var(--text-3); display: flex; align-items: center; gap: 9px; }
+  .eng::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
+  .msg { font-size: 17px; color: var(--text-2); margin-right: 8px; }
+  .btn { font: 500 18px var(--font); height: 40px; padding: 0 20px; border-radius: 20px; background: var(--fill); color: var(--text); display: inline-flex; align-items: center; gap: 8px; }
+  .btn.ghost { background: transparent; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn .kbd { font-size: 14px; padding: 1px 7px; }
+
+  /* ---- cursor, captions ---- */
+  .cursor { position: absolute; left: 0; top: 0; width: 34px; height: 34px; opacity: 0; filter: drop-shadow(0 3px 5px rgba(0,0,0,.55)); z-index: 50; }
+  .cap { position: absolute; left: 0; width: 1920px; bottom: 50px; display: flex; justify-content: center; opacity: 0; z-index: 40; }
+  .cap span { font: 600 34px var(--font); padding: 12px 32px; border-radius: 30px; background: rgba(10,10,12,.82); box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset; }
+  .esc { position: absolute; left: 0; width: 1920px; bottom: 150px; display: flex; justify-content: center; opacity: 0; z-index: 41; }
+  .esc span { font: 700 42px var(--font); padding: 14px 42px; border-radius: 16px; background: #3a3a3e; color: #fff; box-shadow: 0 6px 0 #1a1a1c, 0 14px 40px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.16) inset; }
+
+  /* ---- end card ---- */
+  .end { background: var(--bg); }
+  .end .wm { position: absolute; left: 0; width: 1920px; top: 300px; text-align: center; font: 700 150px/1 var(--font); letter-spacing: -.04em; opacity: 0; }
+  .end .tag { position: absolute; left: 0; width: 1920px; top: 490px; text-align: center; font: 400 60px var(--font); color: var(--text-2); letter-spacing: -.01em; opacity: 0; }
+  .end .meta { position: absolute; left: 0; width: 1920px; top: 620px; text-align: center; font: 500 38px var(--font); color: var(--link); opacity: 0; }
+  .end .url { position: absolute; left: 0; width: 1920px; top: 710px; text-align: center; font: 700 46px var(--font); opacity: 0; }
+  .end .leaf { position: absolute; left: 910px; top: 150px; width: 100px; height: 100px; color: var(--link); opacity: 0; }
+
+  /* ---- scene 2: a video page, no selection at all (generic player, no site branding) ---- */
+  .vid { background: var(--page); opacity: 0; }
+  .player { position: absolute; left: 130px; top: 90px; width: 1200px; height: 675px; border-radius: 18px; background: linear-gradient(160deg, #2c3350 0%, #1d2036 60%, #171a2b 100%); overflow: hidden; }
+  .slide-t { position: absolute; left: 0; width: 1200px; top: 220px; text-align: center; font: 700 76px/1.1 var(--font); letter-spacing: -.03em; }
+  .slide-s { position: absolute; left: 0; width: 1200px; top: 330px; text-align: center; font: 400 42px var(--font); color: var(--text-2); }
+  .pbar { position: absolute; left: 40px; right: 40px; bottom: 44px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.22); }
+  .pfill { position: absolute; left: 0; top: 0; bottom: 0; width: 38%; border-radius: 4px; background: #f2f2f7; }
+  .pdot { position: absolute; top: -6px; left: 38%; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: #fff; }
+  .play { position: absolute; left: 40px; bottom: 64px; width: 0; height: 0; border-left: 22px solid #fff; border-top: 13px solid transparent; border-bottom: 13px solid transparent; }
+  .vtitle { position: absolute; left: 130px; top: 800px; font: 700 44px/1.2 var(--font); letter-spacing: -.02em; }
+  .vsub { position: absolute; left: 130px; top: 862px; font: 400 30px var(--font); color: var(--text-3); }
+  .side { position: absolute; left: 1390px; width: 400px; height: 150px; border-radius: 14px; background: rgba(255,255,255,.06); }
+  .keys { position: absolute; left: 0; width: 1920px; bottom: 150px; display: flex; justify-content: center; gap: 22px; opacity: 0; z-index: 41; }
+  .keys span { font: 700 42px var(--font); padding: 14px 42px; border-radius: 16px; background: #3a3a3e; color: #fff; box-shadow: 0 6px 0 #1a1a1c, 0 14px 40px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.16) inset; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-width="1920" data-height="1080" data-start="0" data-duration="30.4">
+
+  <!-- the article being read (recreated; generic page, no site branding) -->
+  <div class="clip page" id="pagewrap" data-start="0" data-duration="19.49">
+    <div class="kicker" data-layout-ignore>Field notes · Neuromorphic hardware</div>
+    <div class="h2">Neural and Synapse Circuits</div>
+    <ul class="list" id="list">
+      <li class="first" id="li1">Implements the <span id="sel">Leaky Integrate-and-Fire (LIF)</span> neuron model with individually configurable model parameters</li>
+      <li>On-chip synapse correlation and plasticity measurement enables programmable spike-timing dependent plasticity</li>
+    </ul>
+    <div class="hl" id="hl"></div>
+    <div class="ask" id="ask" data-layout-allow-overlap><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20C4 10 10 4 20 4c0 10-6 16-16 16z"/><path d="M4 20l9-9"/></svg>Ask Magpie</div>
+  </div>
+
+  <!-- hook, in the empty right column -->
+  <div class="hook a" id="h1" data-start="0" data-duration="3.6">Mid-read.</div>
+  <div class="hook b" id="h2" data-start="0" data-duration="3.6">A term you don’t know.</div>
+
+  <!-- popup 1: the selection, then the answer -->
+  <div class="pop" id="p1" data-layout-allow-overlap data-layout-allow-occlusion style="left:1050px; top:40px;">
+    <div class="grip" data-layout-ignore></div>
+    <div class="bar">
+      <svg class="leaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20C4 10 10 4 20 4c0 10-6 16-16 16z"/><path d="M4 20l9-9"/></svg>
+      <div class="q" id="q1"><span class="ph" id="ph1">Ask Magpie anything</span></div>
+      <span class="kbd" id="k1" data-layout-ignore>Return</span>
+    </div>
+    <div class="chip"><b data-layout-ignore>Selected text</b>Leaky Integrate-and-Fire (LIF)</div>
+    <div id="ans1" style="height:0; overflow:hidden;">
+      <div class="ans">
+        <p id="a1p">Leaky Integrate-and-Fire (LIF) is a simple mathematical model of a spiking neuron.</p>
+        <ul>
+          <li id="a1l1">The neuron <strong>integrates</strong> incoming currents, raising its <span class="dig" id="dig-mp">membrane potential</span> over time.</li>
+          <li id="a1l2">A constant “<span class="dig">leak</span>” slowly pulls it back toward rest.</li>
+          <li id="a1l3">At a threshold, it emits a <span class="dig">spike</span> and then resets.</li>
+        </ul>
+      </div>
+      <div class="foot" data-layout-ignore><span class="eng">Groq · openai/gpt-oss-120b</span><span class="btn ghost">Copy</span><span class="btn primary">Save</span><span class="btn">Close <span class="kbd">Esc</span></span></div>
+    </div>
+  </div>
+
+  <!-- popup 2: membrane potential -->
+  <div class="pop" id="p2" data-layout-allow-overlap data-layout-allow-occlusion style="left:1020px; top:250px;">
+    <div class="grip" data-layout-ignore></div>
+    <div class="bar">
+      <svg class="leaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20C4 10 10 4 20 4c0 10-6 16-16 16z"/><path d="M4 20l9-9"/></svg>
+      <div class="q">membrane potential</div><span class="kbd" data-layout-ignore>Return to ask again</span>
+    </div>
+    <div class="ans">
+      <p id="a2p"><strong>Membrane potential</strong> is the electric voltage across a neuron’s cell membrane.</p>
+      <ul>
+        <li id="a2l1">Ions like Na⁺, K⁺ and Cl⁻ move through <span class="dig">ion channels</span>, making the inside slightly negative.</li>
+        <li id="a2l2">At rest it sits around −70 mV, called the <span class="dig">resting potential</span>.</li>
+        <li id="a2l3">Once it hits threshold, the rapid shift becomes an <span class="dig" id="dig-ap">action potential</span>.</li>
+      </ul>
+    </div>
+    <div class="foot" data-layout-ignore><span class="eng">Groq · openai/gpt-oss-120b</span><span class="btn ghost">Copy</span><span class="btn primary">Save</span><span class="btn">Close <span class="kbd">Esc</span></span></div>
+  </div>
+
+  <!-- popup 3: action potential -->
+  <div class="pop" id="p3" data-layout-allow-overlap data-layout-allow-occlusion style="left:990px; top:530px;">
+    <div class="grip" data-layout-ignore></div>
+    <div class="bar">
+      <svg class="leaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20C4 10 10 4 20 4c0 10-6 16-16 16z"/><path d="M4 20l9-9"/></svg>
+      <div class="q">action potential</div><span class="kbd" data-layout-ignore>Return to ask again</span>
+    </div>
+    <div class="ans">
+      <p id="a3p"><strong>Action potential:</strong> a brief electrical spike along a neuron’s axon.</p>
+      <ul>
+        <li id="a3l1">At the <span class="dig">threshold</span>, sodium channels open and the inside turns positive.</li>
+      </ul>
+    </div>
+    <div class="foot" data-layout-ignore><span class="eng">Groq · openai/gpt-oss-120b</span><span class="btn ghost">Copy</span><span class="btn primary">Save</span><span class="btn">Close <span class="kbd">Esc</span></span></div>
+  </div>
+
+  <svg class="cursor" id="cur" data-layout-ignore viewBox="0 0 24 24"><path d="M3 2l17 9.5-7.4 1.9L9.6 21z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
+
+  <!-- captions -->
+  <div class="cap" id="c1" data-start="6.4" data-duration="2.6"><span>The page behind never moves.</span></div>
+  <div class="cap" id="c2" data-start="12.95" data-duration="2.9"><span>Click a blue term to dig deeper.</span></div>
+  <div class="esc" id="escchip" data-start="16.8" data-duration="2.4"><span>Esc</span></div>
+  <div class="cap" id="c3" data-start="17.75" data-duration="1.5"><span>Back to reading.</span></div>
+
+  <!-- scene 2: no selection. Ctrl + M on any screen; the video keeps playing -->
+  <div class="clip vid" id="vid" data-start="19.49" data-duration="7.21">
+    <div class="player" id="player">
+      <div class="slide-t">Leaky integrate-and-fire</div>
+      <div class="slide-s">The neuron model, step by step</div>
+      <div class="play"></div>
+      <div class="pbar"><div class="pfill" id="pfill"></div><div class="pdot" id="pdot"></div></div>
+    </div>
+    <div class="vtitle">How a neuromorphic chip learns</div>
+    <div class="vsub">Lecture 4 · Spiking neurons</div>
+    <div class="side" data-layout-ignore style="top:90px"></div>
+    <div class="side" data-layout-ignore style="top:262px"></div>
+    <div class="side" data-layout-ignore style="top:434px"></div>
+  </div>
+
+  <div class="pop" id="p4" data-layout-allow-overlap data-layout-allow-occlusion style="left:550px; top:130px;">
+    <div class="grip" data-layout-ignore></div>
+    <div class="bar">
+      <svg class="leaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20C4 10 10 4 20 4c0 10-6 16-16 16z"/><path d="M4 20l9-9"/></svg>
+      <div class="q" id="q4"><span class="ph" id="ph4">Ask Magpie anything</span></div>
+      <span class="kbd" id="k4" data-layout-ignore>Return</span>
+    </div>
+    <div id="ans4" style="height:0; overflow:hidden;">
+      <div class="ans">
+        <p id="a4p"><strong>Integrate-and-fire:</strong> a neuron adds up incoming signals until a <span class="dig">threshold</span>, then fires.</p>
+        <ul>
+          <li id="a4l1">Each signal adds a little charge that piles up over time.</li>
+          <li id="a4l2">At the threshold it emits a <span class="dig">spike</span> and resets.</li>
+        </ul>
+      </div>
+      <div class="foot" data-layout-ignore><span class="eng">Groq · openai/gpt-oss-120b</span><span class="btn ghost">Copy</span><span class="btn primary">Save</span><span class="btn">Close <span class="kbd">Esc</span></span></div>
+    </div>
+  </div>
+
+  <div class="keys" id="keys" data-start="19.9" data-duration="1.3"><span id="kc">Ctrl</span><span id="km">M</span></div>
+  <div class="cap" id="c4" data-start="19.95" data-duration="2.7"><span>Nothing selected? Press Ctrl + M.</span></div>
+  <div class="cap" id="c5" data-start="23.35" data-duration="2.0"><span>The video keeps playing.</span></div>
+  <div class="esc" id="escchip2" data-start="25.45" data-duration="1.0"><span>Esc</span></div>
+
+  <!-- end card (starts after the page has gone: no overlap) -->
+  <div class="clip end" id="end" data-start="26.7" data-duration="3.7">
+    <svg class="leaf" id="eleaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20C4 10 10 4 20 4c0 10-6 16-16 16z"/><path d="M4 20l9-9"/></svg>
+    <div class="wm" id="wm">Magpie</div>
+    <div class="tag" id="tag">Ask anything. Stay in the page.</div>
+    <div class="meta" id="meta">Free and open source · Windows 10 and 11</div>
+    <div class="url" id="url">github.com/rudranshnareda/Magpie</div>
+  </div>
+
+  <!-- audio -->
+  <audio id="bed" data-start="0" data-duration="30.4" data-track-index="0" data-volume="0.35" data-fade-in="0.6" data-fade-out="2.5" src="assets/music/bed.mp3"></audio>
+  <audio id="sfx1" data-start="4.7" data-duration="0.1" data-track-index="1" data-volume="0.7" src="assets/sfx/click.ogg"></audio>
+  <audio id="sfx2" data-start="4.95" data-duration="0.19" data-track-index="2" data-volume="0.45" src="assets/sfx/open.ogg"></audio>
+  <audio id="sfx3" data-start="9.5" data-duration="0.1" data-track-index="1" data-volume="0.7" src="assets/sfx/click2.ogg"></audio>
+  <audio id="sfx4" data-start="9.6" data-duration="0.19" data-track-index="2" data-volume="0.45" src="assets/sfx/open.ogg"></audio>
+  <audio id="sfx5" data-start="12.65" data-duration="0.1" data-track-index="1" data-volume="0.7" src="assets/sfx/click2.ogg"></audio>
+  <audio id="sfx6" data-start="12.75" data-duration="0.19" data-track-index="2" data-volume="0.45" src="assets/sfx/open.ogg"></audio>
+  <audio id="sfx7" data-start="17.1" data-duration="0.1" data-track-index="1" data-volume="0.7" src="assets/sfx/esc.ogg"></audio>
+  <audio id="sfx8" data-start="20.4" data-duration="0.1" data-track-index="1" data-volume="0.7" src="assets/sfx/click2.ogg"></audio>
+  <audio id="sfx9" data-start="20.5" data-duration="0.19" data-track-index="2" data-volume="0.45" src="assets/sfx/open.ogg"></audio>
+  <audio id="sfx10" data-start="25.8" data-duration="0.1" data-track-index="1" data-volume="0.7" src="assets/sfx/esc.ogg"></audio>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const root = $('root');
+  const rr = root.getBoundingClientRect(), sc = rr.width / 1920 || 1;
+  // position of an element in 1920x1080 composition space (measured before any animation is applied)
+  const at = (el) => { const r = el.getClientRects()[0] || el.getBoundingClientRect(); return { x: (r.left - rr.left) / sc, y: (r.top - rr.top) / sc, w: r.width / sc, h: r.height / sc }; };
+
+  const sel = at($('sel'));
+  const li1 = at($('li1'));
+  const dmp = at($('dig-mp'));
+  const dap = at($('dig-ap'));
+  const ans1 = $('ans1'); ans1.style.height = 'auto'; const ans1H = ans1.getBoundingClientRect().height / sc; ans1.style.height = '0px';
+
+  // highlight under the selected phrase; the Ask Magpie pill sits in the free space under the bullet
+  const hl = $('hl'); hl.style.left = sel.x - 3 + 'px'; hl.style.top = sel.y + 'px'; hl.style.height = sel.h + 'px';
+  const ask = $('ask'); const askX = sel.x + sel.w - 170, askY = li1.y + li1.h + 22; ask.style.left = askX + 'px'; ask.style.top = askY + 'px';
+
+  // the typed question, one character at a time
+  const q1 = $('q1');
+  const chars = [...'what is this?'].map((c) => { const s = document.createElement('span'); s.className = 'ch'; s.textContent = c === ' ' ? ' ' : c; q1.appendChild(s); return s; });
+
+  // scene 2: the same typing effect for the Ctrl + M prompt, and the height of its answer
+  const q4 = $('q4');
+  const chars4 = [...'what does integrate-and-fire mean?'].map((c) => { const s = document.createElement('span'); s.className = 'ch'; s.textContent = c === ' ' ? ' ' : c; q4.appendChild(s); return s; });
+  const ans4 = $('ans4'); ans4.style.height = 'auto'; const ans4H = ans4.getBoundingClientRect().height / sc; ans4.style.height = '0px';
+
+  const tl = gsap.timeline({ paused: true });
+  const EASE = 'power3.out';
+
+  // ---- 0 – 3.6  hook (the page is already on screen) ----
+  tl.fromTo('#h1', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: EASE }, 0.2);
+  tl.fromTo('#h2', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: EASE }, 1.0);
+  tl.to(['#h1', '#h2'], { opacity: 0, duration: 0.3, ease: 'power2.in' }, 3.25);
+
+  // ---- 2.4 – 4.9  select and ask ----
+  const cur = $('cur');
+  const tip = (x, y) => ({ x: x - 4, y: y - 3 });
+  const start = tip(sel.x - 100, sel.y + sel.h + 160);
+  gsap.set(cur, { x: start.x, y: start.y });
+  tl.to(cur, { opacity: 1, duration: 0.3 }, 2.4);
+  const selStart = tip(sel.x, sel.y + sel.h * 0.55), selEnd = tip(sel.x + sel.w, sel.y + sel.h * 0.55);
+  tl.to(cur, { x: selStart.x, y: selStart.y, duration: 0.5, ease: 'power2.inOut' }, 2.4);
+  tl.fromTo('#hl', { width: 0 }, { width: sel.w + 6, duration: 0.8, ease: 'none' }, 2.95);
+  tl.to(cur, { x: selEnd.x, y: selEnd.y, duration: 0.8, ease: 'none' }, 2.95);
+  // beat-locked: 3.70s strong cue — the Ask Magpie button appears
+  tl.fromTo('#ask', { opacity: 0, y: 8, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: EASE }, 3.7);
+  const askC = tip(askX + 70, askY + 27);
+  tl.to(cur, { x: askC.x, y: askC.y, duration: 0.7, ease: 'power2.inOut' }, 3.95);
+  tl.to('#ask', { scale: 0.95, duration: 0.08 }, 4.7).to('#ask', { scale: 1, duration: 0.12 }, 4.78);
+  tl.to('#ask', { opacity: 0, duration: 0.2 }, 4.95);
+
+  // ---- 4.9 – 9.0  the popup, the typed question, the answer ----
+  const popIn = (id, t) => tl.fromTo(id, { opacity: 0, y: -10, scale: 0.985 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: EASE }, t);
+  const popOut = (id, t) => tl.to(id, { opacity: 0, y: -8, scale: 0.985, duration: 0.25, ease: 'power2.in' }, t);
+  popIn('#p1', 4.95);
+  tl.to(cur, { x: 1720, y: 900, duration: 0.7, ease: 'power2.inOut' }, 5.1);      // cursor steps aside
+  tl.to('#ph1', { opacity: 0, duration: 0.12 }, 5.65);
+  tl.to(chars, { opacity: 1, duration: 0.01, stagger: 0.05 }, 5.7);               // typing, done by ~6.0
+  // beat-locked: 6.34s strong cue — the answer arrives
+  tl.fromTo('#ans1', { height: 0 }, { height: ans1H, duration: 0.4, ease: EASE }, 6.34);
+  ['#a1p', '#a1l1', '#a1l2', '#a1l3'].forEach((l, i) => tl.fromTo(l, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35, ease: EASE }, 6.5 + i * 0.52)); // beat-grid: 6.86, 7.38, 7.91, 8.44 -> full set holds from ~8.5s
+  tl.fromTo('#c1', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: EASE }, 6.4);
+  tl.to('#c1', { opacity: 0, duration: 0.3 }, 8.7);
+
+  // ---- 9.0 – 17  dig deeper ----
+  const mpC = tip(dmp.x + dmp.w * 0.5, dmp.y + dmp.h * 0.5);
+  tl.to(cur, { x: mpC.x, y: mpC.y, duration: 0.8, ease: 'power2.inOut' }, 8.6);
+  tl.to(cur, { scale: 0.88, duration: 0.07 }, 9.5).to(cur, { scale: 1, duration: 0.1 }, 9.57);   // click at the 9.50s cue
+  popIn('#p2', 9.55);
+  ['#a2p', '#a2l1', '#a2l2', '#a2l3'].forEach((l, i) => tl.fromTo(l, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35, ease: EASE }, 9.75 + i * 0.4));
+  tl.to(cur, { x: 1760, y: 640, duration: 0.7, ease: 'power2.inOut' }, 10.9);
+  const apC = tip(dap.x + dap.w * 0.5, dap.y + dap.h * 0.5);
+  tl.to(cur, { x: apC.x, y: apC.y, duration: 0.8, ease: 'power2.inOut' }, 11.75);
+  tl.to(cur, { scale: 0.88, duration: 0.07 }, 12.65).to(cur, { scale: 1, duration: 0.1 }, 12.72); // click at the 12.65s cue
+  popIn('#p3', 12.7);
+  ['#a3p', '#a3l1'].forEach((l, i) => tl.fromTo(l, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35, ease: EASE }, 12.9 + i * 0.5));
+  tl.to(cur, { x: 1790, y: 990, duration: 0.7, ease: 'power2.inOut' }, 13.4);
+  tl.fromTo('#c2', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: EASE }, 12.95);
+  tl.to('#c2', { opacity: 0, duration: 0.3 }, 15.6);
+
+  // ---- 17 – 19.5  Esc, back to the page ----
+  tl.fromTo('#escchip', { opacity: 0, y: 14, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.25, ease: EASE }, 16.8);
+  tl.to('#escchip', { y: 5, duration: 0.06 }, 17.1).to('#escchip', { y: 0, duration: 0.1 }, 17.16);
+  popOut('#p3', 17.25); popOut('#p2', 17.5); popOut('#p1', 17.75);
+  tl.to(cur, { opacity: 0, duration: 0.3 }, 17.2);
+  tl.fromTo('#c3', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35, ease: EASE }, 17.8);
+  tl.to(['#c3', '#escchip'], { opacity: 0, duration: 0.25 }, 19.0);
+  tl.to('#pagewrap', { opacity: 0, duration: 0.25, ease: 'power2.inOut' }, 19.2);
+
+  // ---- 19.5 – 26  scene 2: no selection, Ctrl + M on any screen ----
+  tl.fromTo('#vid', { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power2.inOut' }, 19.5);
+  tl.fromTo('#pfill', { width: '38%' }, { width: '52%', duration: 6.9, ease: 'none' }, 19.5);   // the video keeps playing the whole time
+  tl.fromTo('#pdot', { x: 0 }, { x: 157, duration: 6.9, ease: 'none' }, 19.5);
+  tl.fromTo('#c4', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: EASE }, 19.95);
+  tl.to('#c4', { opacity: 0, duration: 0.3 }, 22.4);
+  tl.fromTo('#keys', { opacity: 0, y: 14, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: EASE }, 19.9);
+  tl.to('#kc', { y: 5, duration: 0.06 }, 20.3).to('#kc', { y: 0, duration: 0.1 }, 20.5);
+  tl.to('#km', { y: 5, duration: 0.06 }, 20.4).to('#km', { y: 0, duration: 0.1 }, 20.55);
+  tl.to('#keys', { opacity: 0, duration: 0.25 }, 20.95);
+  popIn('#p4', 20.5);
+  tl.to('#ph4', { opacity: 0, duration: 0.12 }, 21.25);
+  tl.to(chars4, { opacity: 1, duration: 0.01, stagger: 0.03 }, 21.3);                  // typing, done by ~1.8s later
+  tl.fromTo('#ans4', { height: 0 }, { height: ans4H, duration: 0.4, ease: EASE }, 22.45);
+  ['#a4p', '#a4l1', '#a4l2'].forEach((l, i) => tl.fromTo(l, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35, ease: EASE }, 22.55 + i * 0.35));
+  tl.fromTo('#c5', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: EASE }, 23.4);
+  tl.to('#c5', { opacity: 0, duration: 0.3 }, 25.3);
+  tl.fromTo('#escchip2', { opacity: 0, y: 14, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.25, ease: EASE }, 25.5);
+  tl.to('#escchip2', { y: 5, duration: 0.06 }, 25.8).to('#escchip2', { y: 0, duration: 0.1 }, 25.86);
+  popOut('#p4', 25.95);
+  tl.to('#vid', { opacity: 0, duration: 0.25, ease: 'power2.inOut' }, 26.4);
+
+  // ---- 26.2 – 29.6  end card ----
+  tl.fromTo('#eleaf', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5, ease: EASE }, 26.8);
+  tl.fromTo('#wm', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6, ease: EASE }, 26.9);
+  tl.fromTo('#tag', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: EASE }, 27.4);
+  tl.fromTo('#meta', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5, ease: EASE }, 27.9);
+  tl.fromTo('#url', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5, ease: EASE }, 28.2);
+
+  window.__timelines = window.__timelines || {};
+  window.__timelines['root'] = tl;
+})();
+</script>
+</body>
+</html>
